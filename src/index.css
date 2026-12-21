@@ -1,0 +1,419 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  [data-theme='blue'] {
+    --lab-bg-top: #e6f2ff;
+    --lab-bg-mid: #f2f8ff;
+    --lab-bg-bot: #e3f0ff;
+    --lab-border: #8bc4f9;
+    --lab-primary: #1a84f0;
+    --lab-primary-dark: #0f6cd0;
+    --canvas-bg: #f9fcff;
+    --canvas-dot: #cbd5e1;
+  }
+
+  [data-theme='dark'] {
+    --lab-bg-top: #070b14;
+    --lab-bg-mid: #0b1120;
+    --lab-bg-bot: #090f1d;
+    --lab-border: #1e3a5f;
+    --lab-primary: #38bdf8;
+    --lab-primary-dark: #0284c7;
+    --canvas-bg: #060a14;
+    --canvas-dot: #1e293b;
+  }
+
+  [data-theme='glass'] {
+    --lab-bg-top: #f4f6fa;
+    --lab-bg-mid: #f8fafc;
+    --lab-bg-bot: #eef2f6;
+    --lab-border: #e2e8f0;
+    --lab-primary: #2563eb;
+    --lab-primary-dark: #1d4ed8;
+    --canvas-bg: #ffffff;
+    --canvas-dot: #cbd5e1;
+  }
+
+  [data-theme='huawei'] {
+    --lab-bg-top: #e5ebf2;
+    --lab-bg-mid: #edf1f6;
+    --lab-bg-bot: #e2e8f0;
+    --lab-border: #cbd5e1;
+    --lab-primary: #13294b;
+    --lab-primary-dark: #0c1b33;
+    --canvas-bg: #f1f5f9;
+    --canvas-dot: #94a3b8;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(180deg, var(--lab-bg-top) 0%, var(--lab-bg-mid) 50%, var(--lab-bg-bot) 100%);
+    min-height: 100vh;
+    color: #1e293b;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+}
+
+/* =========================================================================
+   THEME SWITCHER PILL
+   ========================================================================= */
+.theme-switcher {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: #bae6fd;
+  color: #334155;
+}
+.theme-switcher-active {
+  background: #1a84f0;
+  color: #ffffff;
+}
+.theme-switcher-idle {
+  color: #475569;
+}
+.theme-switcher-idle:hover {
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
+/* =========================================================================
+   THEME 2: CYBER DARK NOC PRO
+   ========================================================================= */
+[data-theme='dark'] body {
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .theme-switcher {
+  background: #0f172a;
+  border-color: #1e3a5f;
+  color: #cbd5e1;
+}
+[data-theme='dark'] .theme-switcher-active {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+}
+[data-theme='dark'] .theme-switcher-idle {
+  color: #94a3b8;
+}
+[data-theme='dark'] .theme-switcher-idle:hover {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+[data-theme='dark'] .theme-card,
+[data-theme='dark'] .theme-modal-box {
+  background: #0f172a !important;
+  border-color: #1e3a5f !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(148, 163, 184, 0.08);
+}
+
+[data-theme='dark'] .theme-surface {
+  background: #111c32 !important;
+  border-color: #1e3a5f !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme='dark'] .theme-pill {
+  background: #0f172a !important;
+  border-color: #1e3a5f !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme='dark'] .theme-btn-subtle {
+  background: #131f36 !important;
+  border-color: #243b5e !important;
+  color: #7dd3fc !important;
+}
+[data-theme='dark'] .theme-btn-subtle:hover {
+  background: #1a2b4a !important;
+  border-color: #38bdf8 !important;
+}
+
+[data-theme='dark'] .theme-card .bg-white,
+[data-theme='dark'] .theme-card .bg-white\/95,
+[data-theme='dark'] .theme-card .bg-white\/90,
+[data-theme='dark'] .theme-card .bg-white\/85,
+[data-theme='dark'] .theme-modal-box .bg-white {
+  background-color: #131f36 !important;
+}
+
+[data-theme='dark'] .theme-card .bg-sky-50,
+[data-theme='dark'] .theme-card .bg-sky-50\/60,
+[data-theme='dark'] .theme-card .bg-sky-50\/40,
+[data-theme='dark'] .theme-card .bg-sky-50\/35,
+[data-theme='dark'] .theme-card .bg-slate-50,
+[data-theme='dark'] .theme-modal-box .bg-sky-50,
+[data-theme='dark'] .theme-modal-box .bg-slate-50,
+[data-theme='dark'] .theme-modal-box .bg-slate-50\/80 {
+  background-color: #16233d !important;
+}
+
+[data-theme='dark'] .theme-card .bg-emerald-50\/70,
+[data-theme='dark'] .theme-card .bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.35) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+[data-theme='dark'] .theme-card .text-slate-800,
+[data-theme='dark'] .theme-card .text-slate-900,
+[data-theme='dark'] .theme-modal-box .text-slate-800,
+[data-theme='dark'] .theme-modal-box .text-slate-900,
+[data-theme='dark'] .theme-pill .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+[data-theme='dark'] .theme-card .text-slate-700,
+[data-theme='dark'] .theme-card .text-slate-600,
+[data-theme='dark'] .theme-modal-box .text-slate-700,
+[data-theme='dark'] .theme-modal-box .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+[data-theme='dark'] .theme-card .text-slate-500,
+[data-theme='dark'] .theme-card .text-slate-400,
+[data-theme='dark'] .theme-modal-box .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+[data-theme='dark'] .theme-card .text-emerald-900,
+[data-theme='dark'] .theme-card .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+
+[data-theme='dark'] .theme-card .border-slate-200,
+[data-theme='dark'] .theme-card .border-sky-200,
+[data-theme='dark'] .theme-card .border-sky-100,
+[data-theme='dark'] .theme-modal-box .border-sky-200,
+[data-theme='dark'] .theme-modal-box .border-slate-200 {
+  border-color: #1f3454 !important;
+}
+
+[data-theme='dark'] .theme-card input,
+[data-theme='dark'] .theme-modal-box input {
+  background-color: #0b1324 !important;
+  color: #f8fafc !important;
+  border-color: #2b4770 !important;
+}
+
+[data-theme='dark'] .ensp-canvas-surface {
+  background-color: #060a14 !important;
+  border-color: #1e3a5f !important;
+}
+
+[data-theme='dark'] .vrp-terminal-surface {
+  background-color: #060a14 !important;
+  border-color: #1e3a5f !important;
+  color: #e2e8f0 !important;
+}
+[data-theme='dark'] .vrp-terminal-surface input {
+  background-color: transparent !important;
+  color: #f8fafc !important;
+  border-color: transparent !important;
+}
+[data-theme='dark'] .vrp-terminal-surface .text-slate-900,
+[data-theme='dark'] .vrp-terminal-surface .text-slate-700,
+[data-theme='dark'] .vrp-terminal-surface .text-slate-600 {
+  color: #e2e8f0 !important;
+}
+[data-theme='dark'] .vrp-terminal-surface .text-\[\#1a84f0\] {
+  color: #38bdf8 !important;
+}
+[data-theme='dark'] .vrp-terminal-surface .text-emerald-700 {
+  color: #34d399 !important;
+}
+[data-theme='dark'] .vrp-terminal-surface .text-rose-600 {
+  color: #fb7185 !important;
+}
+
+/* =========================================================================
+   THEME 3: MINIMALIST GLASS STUDIO (Apple / Figma Light)
+   ========================================================================= */
+[data-theme='glass'] .theme-card {
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(203, 213, 225, 0.85) !important;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05) !important;
+}
+
+[data-theme='glass'] .theme-pill {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(12px);
+  border-color: #e2e8f0 !important;
+}
+
+[data-theme='glass'] .theme-switcher {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: #e2e8f0;
+}
+[data-theme='glass'] .theme-switcher-active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+[data-theme='glass'] .ensp-canvas-surface {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+[data-theme='glass'] .vrp-terminal-surface {
+  background-color: #18181b !important;
+  border-color: #27272a !important;
+  color: #f4f4f5 !important;
+}
+[data-theme='glass'] .vrp-terminal-surface input {
+  color: #ffffff !important;
+}
+[data-theme='glass'] .vrp-terminal-surface .text-slate-900,
+[data-theme='glass'] .vrp-terminal-surface .text-slate-700,
+[data-theme='glass'] .vrp-terminal-surface .text-slate-600 {
+  color: #e4e4e7 !important;
+}
+[data-theme='glass'] .vrp-terminal-surface .text-\[\#1a84f0\] {
+  color: #60a5fa !important;
+}
+[data-theme='glass'] .vrp-terminal-surface .text-emerald-700 {
+  color: #4ade80 !important;
+}
+[data-theme='glass'] .vrp-terminal-surface .text-rose-600 {
+  color: #f87171 !important;
+}
+
+/* =========================================================================
+   THEME 4: INDUSTRIAL HUAWEI PRO / CLASSIC SECURECRT BLUEPRINT
+   ========================================================================= */
+[data-theme='huawei'] .app-header-bar {
+  background: linear-gradient(90deg, #0f223d 0%, #163259 60%, #102440 100%) !important;
+  border-bottom: 3px solid #e60012 !important;
+  border-radius: 14px !important;
+  padding: 8px 14px !important;
+  box-shadow: 0 6px 20px rgba(15, 34, 61, 0.25);
+}
+
+[data-theme='huawei'] .app-header-bar .theme-pill {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+[data-theme='huawei'] .app-header-bar .theme-pill .text-slate-800,
+[data-theme='huawei'] .app-header-bar .theme-pill .text-slate-600 {
+  color: #f1f5f9 !important;
+}
+[data-theme='huawei'] .app-header-bar .theme-pill .text-\[\#1a84f0\] {
+  color: #7dd3fc !important;
+}
+
+[data-theme='huawei'] .theme-switcher {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #e2e8f0;
+}
+[data-theme='huawei'] .theme-switcher-active {
+  background: #e60012;
+  color: #ffffff;
+}
+[data-theme='huawei'] .theme-switcher-idle {
+  color: #cbd5e1;
+}
+[data-theme='huawei'] .theme-switcher-idle:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+[data-theme='huawei'] .theme-card {
+  background: #ffffff !important;
+  border: 1.5px solid #94a3b8 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+[data-theme='huawei'] .ensp-canvas-surface {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  border-radius: 8px !important;
+}
+
+/* Authentic Classic Black SecureCRT / PuTTY Serial Console */
+[data-theme='huawei'] .vrp-terminal-surface {
+  background-color: #0b0d0e !important;
+  border: 1.5px solid #334155 !important;
+  border-radius: 8px !important;
+  color: #d1fae5 !important;
+}
+[data-theme='huawei'] .vrp-terminal-surface input {
+  color: #4ade80 !important;
+}
+[data-theme='huawei'] .vrp-terminal-surface .text-slate-900,
+[data-theme='huawei'] .vrp-terminal-surface .text-slate-700,
+[data-theme='huawei'] .vrp-terminal-surface .text-slate-600 {
+  color: #e2e8f0 !important;
+}
+[data-theme='huawei'] .vrp-terminal-surface .text-\[\#1a84f0\] {
+  color: #22c55e !important;
+}
+[data-theme='huawei'] .vrp-terminal-surface .text-emerald-700 {
+  color: #4ade80 !important;
+}
+[data-theme='huawei'] .vrp-terminal-surface .text-rose-600 {
+  color: #f87171 !important;
+}
+
+/* =========================================================================
+   NATIVE MODAL DIALOGS (Modern Web Guidance)
+   ========================================================================= */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  overflow: visible;
+}
+
+dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Custom sleek scrollbars */
+.lab-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.lab-scroll::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.12);
+  border-radius: 999px;
+}
+
+.lab-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}
+
+.lab-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.6);
+}
+
+@keyframes caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.terminal-caret {
+  animation: caret-blink 1s step-end infinite;
+}
+
+@keyframes port-ring-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(26, 132, 240, 0.7); }
+  50% { box-shadow: 0 0 0 5px rgba(26, 132, 240, 0); }
+}
+
+.port-selected-pulse {
+  animation: port-ring-pulse 1.3s ease-in-out infinite;
+}
