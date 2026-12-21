@@ -1,6 +1,6 @@
 export type SandboxDeviceKind = 'core-switch' | 'access-switch' | 'router' | 'pc' | 'notebook';
 
-export type SandboxTool = 'select' | 'copper' | 'console' | 'delete';
+export type SandboxTool = 'select' | 'pan' | 'copper' | 'console' | 'delete';
 export type SandboxSubView = 'canvas' | 'rack';
 
 export interface VrrpGroupConfig {
