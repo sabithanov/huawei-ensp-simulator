@@ -127,6 +127,7 @@ export const SandboxTopologyCanvas: React.FC<SandboxTopologyCanvasProps> = ({ on
     connectPorts,
     plugConsoleToDevice,
     renameDevice,
+    activeExamSession,
     showNotice,
   } = useSandbox();
 
@@ -254,6 +255,10 @@ export const SandboxTopologyCanvas: React.FC<SandboxTopologyCanvasProps> = ({ on
     if (tool === 'pan') return;
 
     if (tool === 'delete') {
+      if (activeExamSession) {
+        showNotice('warning', 'Во время рубежки нельзя удалять устройства учителя — можно удалять только кабели.');
+        return;
+      }
       deleteDevice(dev.id);
       return;
     }
@@ -394,8 +399,9 @@ export const SandboxTopologyCanvas: React.FC<SandboxTopologyCanvasProps> = ({ on
             <input
               type="text"
               value={selectedDevice.name}
+              disabled={Boolean(activeExamSession)}
               onChange={(e) => renameDevice(selectedDevice.id, e.target.value)}
-              className="px-2 py-0.5 rounded-md border border-sky-300 bg-white font-bold text-slate-800 w-28 text-xs"
+              className="px-2 py-0.5 rounded-md border border-sky-300 bg-white disabled:bg-slate-100 font-bold text-slate-800 w-28 text-xs"
               aria-label="Device hostname"
             />
             <span className="text-[11px] text-slate-500 font-mono">
@@ -455,14 +461,16 @@ export const SandboxTopologyCanvas: React.FC<SandboxTopologyCanvasProps> = ({ on
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => deleteDevice(selectedDevice.id)}
-              className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 cursor-pointer"
-              title="Delete device"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            {!activeExamSession && (
+              <button
+                type="button"
+                onClick={() => deleteDevice(selectedDevice.id)}
+                className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 cursor-pointer"
+                title="Delete device"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
       )}

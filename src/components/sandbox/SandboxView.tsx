@@ -35,6 +35,7 @@ import { SandboxTopologyCanvas } from './SandboxTopologyCanvas';
 import { ThemeSwitcher } from '../ThemeSwitcher';
 import { ExamBuilderModal } from '../exam/ExamBuilderModal';
 import { StudentExamOverlay } from '../exam/StudentExamBar';
+import { StudentExamSidebar } from '../exam/StudentExamSidebar';
 
 interface SandboxViewProps {
   onSwitchToLab: () => void;
@@ -135,14 +136,20 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
     e.target.value = '';
   };
 
+  const leftWidth = activeExamSession ? '290px' : '232px';
   const gridColsClass =
     showLeftPanel && showRightPanel
-      ? 'xl:grid-cols-[232px_minmax(0,1fr)_440px]'
+      ? activeExamSession
+        ? 'xl:grid-cols-[290px_minmax(0,1fr)_440px]'
+        : 'xl:grid-cols-[232px_minmax(0,1fr)_440px]'
       : showLeftPanel && !showRightPanel
-        ? 'xl:grid-cols-[232px_minmax(0,1fr)]'
+        ? activeExamSession
+          ? 'xl:grid-cols-[290px_minmax(0,1fr)]'
+          : 'xl:grid-cols-[232px_minmax(0,1fr)]'
         : !showLeftPanel && showRightPanel
           ? 'xl:grid-cols-[minmax(0,1fr)_440px]'
           : 'xl:grid-cols-[minmax(0,1fr)]';
+  void leftWidth;
 
   return (
     <div className={`w-full min-h-screen xl:h-screen xl:overflow-hidden flex flex-col ${isHuawei ? 'p-0' : 'px-3 py-2.5'}`}>
@@ -183,46 +190,50 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
           <div className="flex flex-wrap items-center gap-1.5">
             <ThemeSwitcher />
 
-            <button
-              type="button"
-              onClick={() => setExamBuilderOpen(true)}
-              title="Создать рубежку своими руками или проверить работу студента"
-              className="px-2.5 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              Рубежка
-            </button>
-            <button
-              type="button"
-              onClick={saveSandbox}
-              className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Save className="w-3.5 h-3.5" />
-              Save
-            </button>
-            <button
-              type="button"
-              onClick={exportSandboxEnspTopo}
-              className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export .topo
-            </button>
-            <button
-              type="button"
-              onClick={exportSandboxJson}
-              className="px-2 py-1.5 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-            >
-              .json
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Import .topo / .cfg
-            </button>
+            {!activeExamSession && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setExamBuilderOpen(true)}
+                  title="Создать рубежку своими руками или проверить работу студента"
+                  className="px-2.5 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  Рубежка
+                </button>
+                <button
+                  type="button"
+                  onClick={saveSandbox}
+                  className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={exportSandboxEnspTopo}
+                  className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export .topo
+                </button>
+                <button
+                  type="button"
+                  onClick={exportSandboxJson}
+                  className="px-2 py-1.5 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  .json
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Import .topo / .exam
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={toggleBrowserFullscreen}
@@ -257,50 +268,54 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setExamBuilderOpen(true)}
-              title="Создать рубежку своими руками или проверить работу студента"
-              className="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer shadow-xs"
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              Рубежка
-            </button>
-            <button
-              type="button"
-              onClick={saveSandbox}
-              className="theme-btn-subtle px-2.5 py-1.5 rounded-full bg-white border border-sky-300 hover:bg-sky-50 text-[#1a84f0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
-            >
-              <Save className="w-3.5 h-3.5" />
-              Save
-            </button>
-            <button
-              type="button"
-              onClick={exportSandboxEnspTopo}
-              title="Export as Huawei eNSP .topo (XML)"
-              className="theme-btn-subtle px-2.5 py-1.5 rounded-full bg-white border border-sky-300 hover:bg-sky-50 text-[#1a84f0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export .topo
-            </button>
-            <button
-              type="button"
-              onClick={exportSandboxJson}
-              title="Export full Sandbox snapshot (.json)"
-              className="theme-btn-subtle px-2.5 py-1.5 rounded-full bg-white border border-sky-300 hover:bg-sky-50 text-[#1a84f0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
-            >
-              <Download className="w-3.5 h-3.5" />
-              .json
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="Import Huawei eNSP .topo / .xml, vrpcfg.cfg, or Sandbox .json"
-              className="px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-400 hover:bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Import .topo / .cfg
-            </button>
+            {!activeExamSession && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setExamBuilderOpen(true)}
+                  title="Создать рубежку своими руками или проверить работу студента"
+                  className="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer shadow-xs"
+                >
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  Рубежка
+                </button>
+                <button
+                  type="button"
+                  onClick={saveSandbox}
+                  className="theme-btn-subtle px-2.5 py-1.5 rounded-full bg-white border border-sky-300 hover:bg-sky-50 text-[#1a84f0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={exportSandboxEnspTopo}
+                  title="Export as Huawei eNSP .topo (XML)"
+                  className="theme-btn-subtle px-2.5 py-1.5 rounded-full bg-white border border-sky-300 hover:bg-sky-50 text-[#1a84f0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export .topo
+                </button>
+                <button
+                  type="button"
+                  onClick={exportSandboxJson}
+                  title="Export full Sandbox snapshot (.json)"
+                  className="theme-btn-subtle px-2.5 py-1.5 rounded-full bg-white border border-sky-300 hover:bg-sky-50 text-[#1a84f0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  .json
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Import Huawei eNSP .topo / .xml, .exam.json, vrpcfg.cfg, or Sandbox .json"
+                  className="px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-400 hover:bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Import .topo / .exam
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={toggleBrowserFullscreen}
@@ -346,8 +361,8 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
 
       {/* Full-Screen Responsive Workspace */}
       <main className={`flex-1 min-h-0 min-w-0 grid grid-cols-1 ${gridColsClass} ${isHuawei ? 'gap-2.5 p-2.5' : 'gap-3'} items-stretch overflow-hidden`}>
-        {/* LEFT COLUMN: Device Palette / Industrial TOOLBOX */}
-        {showLeftPanel && (
+        {/* LEFT COLUMN: Student Live Progress & Criteria (during Exam) OR Teacher Device Palette */}
+        {showLeftPanel && (activeExamSession ? <StudentExamSidebar /> : (
           <aside className={`theme-card bg-white ${isHuawei ? 'rounded-lg border border-slate-300 overflow-hidden' : 'rounded-2xl border-2 border-[#7ec0f8] p-3'} shadow-md flex flex-col overflow-y-auto lab-scroll`}>
             {isHuawei ? (
               <>
@@ -503,7 +518,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
               </div>
             )}
           </aside>
-        )}
+        ))}
 
         {/* CENTER COLUMN: Expandable Canvas / Physical Rack */}
         <section className={`theme-card bg-white ${isHuawei ? 'rounded-lg border border-slate-300 p-2.5' : 'rounded-2xl border-2 border-[#7ec0f8] p-3'} shadow-md flex flex-col gap-2 min-w-0 min-h-0 overflow-hidden`}>

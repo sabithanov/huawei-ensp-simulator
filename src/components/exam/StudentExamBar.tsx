@@ -55,10 +55,12 @@ export const StudentExamOverlay: React.FC = () => {
       ? Math.max(0, activeExamSession.exam.timeLimitMinutes * 60 - elapsedSeconds)
       : null;
 
-  const evalReport = useMemo(() => {
-    if (!activeExamSession || !submitModalOpen) return null;
+  const liveReport = useMemo(() => {
+    if (!activeExamSession) return null;
     return evaluateExamCriteria(activeExamSession.exam.criteria, devices, links);
-  }, [activeExamSession, submitModalOpen, devices, links]);
+  }, [activeExamSession, devices, links]);
+
+  const evalReport = submitModalOpen ? liveReport : null;
 
   const formatTimer = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -157,6 +159,21 @@ export const StudentExamOverlay: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {liveReport && (
+              <span
+                className={`px-2.5 py-1 rounded-lg font-mono font-extrabold inline-flex items-center gap-1.5 border ${
+                  liveReport.percent === 100
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-white text-[#1a84f0] border-sky-300'
+                }`}
+              >
+                <span>Выполнено {liveReport.percent}%</span>
+                <span className="opacity-80">
+                  ({liveReport.passedCount}/{liveReport.totalCount})
+                </span>
+              </span>
+            )}
+
             <span
               className={`px-2.5 py-1 rounded-lg font-mono font-bold inline-flex items-center gap-1 ${
                 remainingSeconds !== null && remainingSeconds < 300

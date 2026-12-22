@@ -132,6 +132,16 @@ export const ExamBuilderModal: React.FC<ExamBuilderModalProps> = ({ open, onClos
     };
   };
 
+  const handleNormalizeTo100 = () => {
+    if (criteria.length === 0) return;
+    const base = Math.floor(100 / criteria.length);
+    const rem = 100 - base * criteria.length;
+    setCriteria((prev) =>
+      prev.map((c, idx) => ({ ...c, points: base + (idx < rem ? 1 : 0) }))
+    );
+    showNotice('success', 'Веса всех критериев распределены ровно на 100%!');
+  };
+
   const handleAutoExtract = () => {
     const extracted = extractCriteriaFromReference(devices, links);
     if (extracted.length === 0) {
@@ -366,14 +376,23 @@ export const ExamBuilderModal: React.FC<ExamBuilderModalProps> = ({ open, onClos
                     Настройте эталонную сеть в песочнице и нажмите авто-извлечение, либо добавьте пункты вручную.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAutoExtract}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Снять критерии с текущей сети
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleNormalizeTo100}
+                    className="px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold cursor-pointer"
+                  >
+                    Поровну = 100%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAutoExtract}
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Снять критерии с текущей сети
+                  </button>
+                </div>
               </div>
 
               {/* Existing Criteria List */}
@@ -393,7 +412,7 @@ export const ExamBuilderModal: React.FC<ExamBuilderModalProps> = ({ open, onClos
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold font-mono">
-                          {c.points} б.
+                          {c.points} б. ({totalPoints > 0 ? Math.round((c.points / totalPoints) * 100) : 0}%)
                         </span>
                         <button
                           type="button"
