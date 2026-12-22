@@ -7,7 +7,6 @@ import {
   Download,
   FileBarChart2,
   Globe,
-  Lightbulb,
   RotateCcw,
   Save,
   Terminal,
@@ -20,7 +19,6 @@ import {
   ResetConfirmModal,
   ReviewReportModal,
   TasksModal,
-  TipsModal,
 } from './LabModals';
 import { PingModal } from './PingModal';
 import { TopologyDiagram } from './TopologyDiagram';
@@ -32,8 +30,6 @@ export const ConfigView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSwi
     setView,
     activeSwitch,
     setActiveSwitch,
-    learningMode,
-    setLearningMode,
     startMode,
     setStartMode,
     simulation,
@@ -42,7 +38,6 @@ export const ConfigView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSwi
   } = useLab();
 
   const [pingPc, setPingPc] = useState<PcId | null>(null);
-  const [tipsOpen, setTipsOpen] = useState(false);
   const [tasksOpen, setTasksOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -229,31 +224,10 @@ export const ConfigView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSwi
               </button>
 
               <div className="flex flex-wrap items-center gap-2">
-                {/* Exam Mode / Guided Mode Toggle */}
-                <div className="inline-flex items-center rounded-full bg-white border border-sky-200 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setLearningMode('exam')}
-                    className={`px-2.5 py-0.5 rounded-full font-bold transition-colors cursor-pointer ${
-                      learningMode === 'exam'
-                        ? 'bg-[#1a84f0] text-white'
-                        : 'text-slate-600 hover:text-sky-700'
-                    }`}
-                  >
-                    Exam (No Hints)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLearningMode('guided')}
-                    className={`px-2.5 py-0.5 rounded-full font-bold transition-colors cursor-pointer ${
-                      learningMode === 'guided'
-                        ? 'bg-[#1a84f0] text-white'
-                        : 'text-slate-600 hover:text-sky-700'
-                    }`}
-                  >
-                    Guided Mode
-                  </button>
-                </div>
+                {/* Strict No-Hints Exam Badge */}
+                <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 font-extrabold">
+                  Exam Mode · Без подсказок
+                </span>
 
                 {/* Progressive Start / Full Start Toggle */}
                 <div className="inline-flex items-center rounded-full bg-white border border-sky-200 p-0.5">
@@ -305,34 +279,15 @@ export const ConfigView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSwi
           {/* Interactive Huawei VRP CLI Emulator */}
           <VrpTerminal />
 
-          {/* Scenario Hint Box */}
+          {/* Scenario Task Box (No CLI hints) */}
           <div className="rounded-xl border border-[#8bc4f9] bg-sky-50/40 px-3.5 py-2.5 text-xs leading-relaxed">
-            {learningMode === 'guided' && activeTask && !activeTask.completed ? (
-              <p className="text-slate-700">
-                <strong className="text-[#1a84f0]">Current Task {activeTask.id}:</strong> {activeTask.description}
-              </p>
-            ) : (
-              <p className="text-slate-700">
-                <strong>Scenario tasks:</strong> Four switches unify the MST domain for load sharing; two cores use Eth-Trunk (LACP) to aggregate G0/0/22 and G0/0/23 dual links; click on the PC in the topology to initiate Ping verification.
-              </p>
-            )}
-            <p className="text-emerald-600 font-semibold mt-1">
-              Enter system view, return to user view with Ctrl+Z.
+            <p className="text-slate-700">
+              <strong>Scenario tasks:</strong> Four switches unify the MST domain for load sharing; two cores use Eth-Trunk (LACP) to aggregate G0/0/22 and G0/0/23 dual links; click on the PC in the topology to initiate Ping verification.
             </p>
           </div>
 
-          {/* Bottom Action Buttons (Tips hidden in Exam / No-Hints Mode) */}
-          <div className={`grid ${learningMode === 'guided' ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-2 sm:grid-cols-5'} gap-2`}>
-            {learningMode === 'guided' && (
-              <button
-                type="button"
-                onClick={() => setTipsOpen(true)}
-                className="py-2 px-2 rounded-xl bg-gradient-to-b from-[#2b97f8] to-[#1379e6] hover:brightness-105 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
-              >
-                <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-                <span>Tips</span>
-              </button>
-            )}
+          {/* Bottom 5 Action Buttons (No Tips button) */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
 
             <button
               type="button"
@@ -388,7 +343,6 @@ export const ConfigView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSwi
         initialPc={pingPc ?? 'PC1'}
         onClose={() => setPingPc(null)}
       />
-      <TipsModal open={tipsOpen} onClose={() => setTipsOpen(false)} />
       <TasksModal open={tasksOpen} onClose={() => setTasksOpen(false)} />
       <ReviewReportModal open={reportOpen} onClose={() => setReportOpen(false)} />
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} />

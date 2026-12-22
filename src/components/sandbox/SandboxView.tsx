@@ -35,7 +35,7 @@ import { SandboxTopologyCanvas } from './SandboxTopologyCanvas';
 import { ThemeSwitcher } from '../ThemeSwitcher';
 import { ExamBuilderModal } from '../exam/ExamBuilderModal';
 import { StudentExamOverlay } from '../exam/StudentExamBar';
-import { StudentExamSidebar } from '../exam/StudentExamSidebar';
+import { StudentExamView } from '../exam/StudentExamView';
 
 interface SandboxViewProps {
   onSwitchToLab: () => void;
@@ -136,20 +136,19 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
     e.target.value = '';
   };
 
-  const leftWidth = activeExamSession ? '290px' : '232px';
+  // When a teacher-created Exam ("Рубежка") is active, render the clean 2-column Student Exam layout!
+  if (activeExamSession) {
+    return <StudentExamView />;
+  }
+
   const gridColsClass =
     showLeftPanel && showRightPanel
-      ? activeExamSession
-        ? 'xl:grid-cols-[290px_minmax(0,1fr)_440px]'
-        : 'xl:grid-cols-[232px_minmax(0,1fr)_440px]'
+      ? 'xl:grid-cols-[232px_minmax(0,1fr)_440px]'
       : showLeftPanel && !showRightPanel
-        ? activeExamSession
-          ? 'xl:grid-cols-[290px_minmax(0,1fr)]'
-          : 'xl:grid-cols-[232px_minmax(0,1fr)]'
+        ? 'xl:grid-cols-[232px_minmax(0,1fr)]'
         : !showLeftPanel && showRightPanel
           ? 'xl:grid-cols-[minmax(0,1fr)_440px]'
           : 'xl:grid-cols-[minmax(0,1fr)]';
-  void leftWidth;
 
   return (
     <div className={`w-full min-h-screen xl:h-screen xl:overflow-hidden flex flex-col ${isHuawei ? 'p-0' : 'px-3 py-2.5'}`}>
@@ -361,8 +360,8 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
 
       {/* Full-Screen Responsive Workspace */}
       <main className={`flex-1 min-h-0 min-w-0 grid grid-cols-1 ${gridColsClass} ${isHuawei ? 'gap-2.5 p-2.5' : 'gap-3'} items-stretch overflow-hidden`}>
-        {/* LEFT COLUMN: Student Live Progress & Criteria (during Exam) OR Teacher Device Palette */}
-        {showLeftPanel && (activeExamSession ? <StudentExamSidebar /> : (
+        {/* LEFT COLUMN: Device Palette / Industrial TOOLBOX */}
+        {showLeftPanel && (
           <aside className={`theme-card bg-white ${isHuawei ? 'rounded-lg border border-slate-300 overflow-hidden' : 'rounded-2xl border-2 border-[#7ec0f8] p-3'} shadow-md flex flex-col overflow-y-auto lab-scroll`}>
             {isHuawei ? (
               <>
@@ -518,7 +517,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
               </div>
             )}
           </aside>
-        ))}
+        )}
 
         {/* CENTER COLUMN: Expandable Canvas / Physical Rack */}
         <section className={`theme-card bg-white ${isHuawei ? 'rounded-lg border border-slate-300 p-2.5' : 'rounded-2xl border-2 border-[#7ec0f8] p-3'} shadow-md flex flex-col gap-2 min-w-0 min-h-0 overflow-hidden`}>

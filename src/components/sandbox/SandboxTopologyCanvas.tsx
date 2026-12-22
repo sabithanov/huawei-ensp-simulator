@@ -300,6 +300,10 @@ export const SandboxTopologyCanvas: React.FC<SandboxTopologyCanvasProps> = ({ on
     }
 
     setSelectedDeviceId(dev.id);
+    // During an active Student Exam, clicking a Switch or Router connects Console CLI directly (like Training Lab!)
+    if (activeExamSession && (isSwitchKind(dev.kind) || dev.kind === 'router')) {
+      plugConsoleToDevice(dev.id);
+    }
   };
 
   const handleDeviceDoubleClick = (dev: SandboxDevice, e: React.MouseEvent) => {
@@ -391,8 +395,8 @@ export const SandboxTopologyCanvas: React.FC<SandboxTopologyCanvasProps> = ({ on
         </div>
       )}
 
-      {/* Selected Device Quick Inspector Bar */}
-      {selectedDevice && (
+      {/* Selected Device Quick Inspector Bar (hidden in clean Student Exam view) */}
+      {selectedDevice && !activeExamSession && (
         <div className="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex items-center gap-2">
             <span className="font-bold text-slate-700">Selected:</span>
@@ -497,7 +501,7 @@ export const SandboxTopologyCanvas: React.FC<SandboxTopologyCanvasProps> = ({ on
         onPointerCancel={handlePointerUp}
         onClick={() => setSelectedDeviceId(null)}
         style={gridStyle}
-        className={`ensp-canvas-surface relative flex-1 min-h-[500px] w-full rounded-xl border-2 border-sky-200 bg-[#f9fcff] overflow-hidden select-none touch-none ${
+        className={`ensp-canvas-surface relative flex-1 ${activeExamSession ? 'min-h-[300px]' : 'min-h-[500px]'} w-full rounded-xl border-2 border-sky-200 bg-[#f9fcff] overflow-hidden select-none touch-none ${
           panning
             ? 'cursor-grabbing'
             : tool === 'pan'

@@ -9,8 +9,6 @@ export const VrpTerminal: React.FC = () => {
     cliSessions,
     runCliCommand,
     returnToUserView,
-    learningMode,
-    simulation,
   } = useLab();
 
   const sw = switches[activeSwitch];
@@ -113,8 +111,6 @@ export const VrpTerminal: React.FC = () => {
     }
   };
 
-  const activeTask = simulation.tasks[simulation.activeTaskIndex];
-
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {/* Terminal Output & Input Area */}
@@ -170,43 +166,11 @@ export const VrpTerminal: React.FC = () => {
             autoComplete="off"
             autoCapitalize="off"
             aria-label={`CLI input for ${activeSwitch}`}
-            placeholder="Type VRP command (Tab to complete, ? for help)..."
-            className="flex-1 bg-transparent border-none outline-none text-slate-900 font-mono text-[12.5px] placeholder:text-slate-400/75"
+            placeholder=""
+            className="flex-1 bg-transparent border-none outline-none text-slate-900 font-mono text-[12.5px]"
           />
         </form>
       </div>
-
-      {/* Guided Mode Quick-Insert Command Suggestions */}
-      {learningMode === 'guided' && activeTask && !activeTask.completed && (
-        <div className="mt-2 px-3 py-2 rounded-xl bg-sky-50/90 border border-sky-200/80 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold text-sky-700 mr-1">Guided next commands:</span>
-          {activeTask.hints.slice(0, 4).map((hint, idx) => {
-            // Only offer direct insert for pure CLI commands (without annotations)
-            const cleanCmd = hint.includes('->') || hint.includes(':') || hint.includes('(') ? null : hint;
-            return cleanCmd ? (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => {
-                  setInput(cleanCmd);
-                  inputRef.current?.focus();
-                }}
-                title="Click to insert into terminal"
-                className="px-2 py-0.5 rounded-md bg-white border border-sky-300 hover:border-sky-500 hover:bg-sky-100 text-[11px] font-mono text-sky-800 transition-colors cursor-pointer"
-              >
-                {cleanCmd}
-              </button>
-            ) : (
-              <span
-                key={idx}
-                className="px-2 py-0.5 rounded-md bg-white/80 border border-sky-200 text-[10.5px] font-mono text-slate-600"
-              >
-                {hint}
-              </span>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 };

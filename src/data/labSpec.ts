@@ -234,12 +234,7 @@ export function createInitialCliSession(id: SwitchId): SwitchCliSession {
       {
         id: `${id}-init-1`,
         type: 'info',
-        text: 'Network online. Task: MSTP + LACP. Enter system-view.',
-      },
-      {
-        id: `${id}-init-2`,
-        type: 'hint',
-        text: `Console is connected to ${id}, enter system-view to start configuration.`,
+        text: `Console connected to ${id}.`,
       },
     ],
   };

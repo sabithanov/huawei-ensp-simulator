@@ -113,7 +113,7 @@ display current-configuration`}
 };
 
 export const TasksModal: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
-  const { simulation, setActiveSwitch, learningMode } = useLab();
+  const { simulation, setActiveSwitch } = useLab();
 
   return (
     <ModalDialog
@@ -173,12 +173,6 @@ export const TasksModal: React.FC<{ open: boolean; onClose: () => void }> = ({ o
                 ))}
               </div>
             </div>
-
-            {learningMode === 'guided' && !task.completed && (
-              <div className="mt-2 ml-6 px-2.5 py-1.5 rounded-lg bg-sky-50 border border-sky-100 text-[11px] font-mono text-sky-900">
-                Hint: {task.hints.join('  ;  ')}
-              </div>
-            )}
           </div>
         ))}
       </div>
