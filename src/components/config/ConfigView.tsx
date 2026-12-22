@@ -240,7 +240,7 @@ export const ConfigView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSwi
                         : 'text-slate-600 hover:text-sky-700'
                     }`}
                   >
-                    Exam Mode
+                    Exam (No Hints)
                   </button>
                   <button
                     type="button"
@@ -321,16 +321,18 @@ export const ConfigView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSwi
             </p>
           </div>
 
-          {/* Bottom 6 Action Buttons */}
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            <button
-              type="button"
-              onClick={() => setTipsOpen(true)}
-              className="py-2 px-2 rounded-xl bg-gradient-to-b from-[#2b97f8] to-[#1379e6] hover:brightness-105 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
-            >
-              <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-              <span>Tips</span>
-            </button>
+          {/* Bottom Action Buttons (Tips hidden in Exam / No-Hints Mode) */}
+          <div className={`grid ${learningMode === 'guided' ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-2 sm:grid-cols-5'} gap-2`}>
+            {learningMode === 'guided' && (
+              <button
+                type="button"
+                onClick={() => setTipsOpen(true)}
+                className="py-2 px-2 rounded-xl bg-gradient-to-b from-[#2b97f8] to-[#1379e6] hover:brightness-105 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+              >
+                <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                <span>Tips</span>
+              </button>
+            )}
 
             <button
               type="button"

@@ -24,10 +24,12 @@ export const SandboxConsoleTerminal: React.FC = () => {
     runConsoleCommand,
     returnConsoleToUserView,
     clearConsoleScreen,
+    activeExamSession,
   } = useSandbox();
 
   const { theme } = useTheme();
   const isHuawei = theme === 'huawei';
+  const hideHints = Boolean(activeExamSession?.exam.strictNoHints);
 
   const [input, setInput] = useState('');
   const [histIdx, setHistIdx] = useState(-1);
@@ -236,7 +238,7 @@ export const SandboxConsoleTerminal: React.FC = () => {
                 onKeyDown={handleKeyDown}
                 spellCheck={false}
                 autoComplete="off"
-                placeholder="sy | dis cu | dhcp enable | ospf 1 | ping ..."
+                placeholder={hideHints ? 'Enter command...' : 'sy | dis cu | dhcp enable | ospf 1 | ping ...'}
                 className="flex-1 bg-transparent border-none outline-none text-emerald-300 font-mono text-[12px] placeholder:text-slate-600"
               />
             </form>
@@ -389,23 +391,25 @@ export const SandboxConsoleTerminal: React.FC = () => {
               onKeyDown={handleKeyDown}
               spellCheck={false}
               autoComplete="off"
-              placeholder="Enter Huawei VRP command (sy / Tab / ? / Ctrl+Z)..."
+              placeholder={hideHints ? 'Enter command...' : 'Enter Huawei VRP command (sy / Tab / ? / Ctrl+Z)...'}
               className="flex-1 bg-transparent border-none outline-none text-slate-900 font-mono text-[12px] placeholder:text-slate-400"
             />
           </form>
         )}
       </div>
 
-      <div className="rounded-xl border border-sky-200 bg-sky-50/60 px-3 py-2 text-[11px] text-slate-600 leading-snug">
-        <strong className="text-slate-800">VRP Quick Commands:</strong>{' '}
-        <code className="text-sky-700">sy</code> ·{' '}
-        <code className="text-sky-700">dhcp enable</code> ·{' '}
-        <code className="text-sky-700">ip pool</code> ·{' '}
-        <code className="text-sky-700">ospf 1</code> ·{' '}
-        <code className="text-sky-700">vlan batch</code> ·{' '}
-        <code className="text-sky-700">dis stp brief</code> ·{' '}
-        <code className="text-sky-700">ping</code>
-      </div>
+      {!hideHints && (
+        <div className="rounded-xl border border-sky-200 bg-sky-50/60 px-3 py-2 text-[11px] text-slate-600 leading-snug">
+          <strong className="text-slate-800">VRP Quick Commands:</strong>{' '}
+          <code className="text-sky-700">sy</code> ·{' '}
+          <code className="text-sky-700">dhcp enable</code> ·{' '}
+          <code className="text-sky-700">ip pool</code> ·{' '}
+          <code className="text-sky-700">ospf 1</code> ·{' '}
+          <code className="text-sky-700">vlan batch</code> ·{' '}
+          <code className="text-sky-700">dis stp brief</code> ·{' '}
+          <code className="text-sky-700">ping</code>
+        </div>
+      )}
     </section>
   );
 };

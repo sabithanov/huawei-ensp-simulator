@@ -4,6 +4,7 @@ import {
   Cpu,
   Download,
   FolderOpen,
+  GraduationCap,
   Hand,
   Laptop,
   LayoutGrid,
@@ -32,6 +33,8 @@ import { SandboxPcModal } from './SandboxPcModal';
 import { SandboxPhysicalRack } from './SandboxPhysicalRack';
 import { SandboxTopologyCanvas } from './SandboxTopologyCanvas';
 import { ThemeSwitcher } from '../ThemeSwitcher';
+import { ExamBuilderModal } from '../exam/ExamBuilderModal';
+import { StudentExamOverlay } from '../exam/StudentExamBar';
 
 interface SandboxViewProps {
   onSwitchToLab: () => void;
@@ -62,6 +65,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
     exportSandboxJson,
     exportSandboxEnspTopo,
     importSandboxFile,
+    activeExamSession,
     notice,
   } = useSandbox();
 
@@ -69,6 +73,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
   const isHuawei = theme === 'huawei';
 
   const [pcModalId, setPcModalId] = useState<string | null>(null);
+  const [examBuilderOpen, setExamBuilderOpen] = useState(false);
   const [showLeftPanel, setShowLeftPanel] = useState(true);
   const [showRightPanel, setShowRightPanel] = useState(true);
   const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
@@ -180,6 +185,15 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
 
             <button
               type="button"
+              onClick={() => setExamBuilderOpen(true)}
+              title="Создать рубежку своими руками или проверить работу студента"
+              className="px-2.5 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              Рубежка
+            </button>
+            <button
+              type="button"
               onClick={saveSandbox}
               className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
@@ -245,6 +259,15 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
+              onClick={() => setExamBuilderOpen(true)}
+              title="Создать рубежку своими руками или проверить работу студента"
+              className="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer shadow-xs"
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              Рубежка
+            </button>
+            <button
+              type="button"
               onClick={saveSandbox}
               className="theme-btn-subtle px-2.5 py-1.5 rounded-full bg-white border border-sky-300 hover:bg-sky-50 text-[#1a84f0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs"
             >
@@ -298,6 +321,11 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
         onChange={handleImportFile}
         className="hidden"
       />
+
+      {/* Student Exam Banner + Entry / Task / Submission Modals */}
+      <div className={isHuawei ? 'px-2.5 pt-2' : ''}>
+        <StudentExamOverlay />
+      </div>
 
       {/* Notice Banner */}
       {notice && (
@@ -386,7 +414,8 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
                     </div>
                   </div>
 
-                  {/* Templates */}
+                  {/* Templates (hidden during active student exam) */}
+                  {!activeExamSession && (
                   <div className="pt-2 border-t border-slate-200 mt-auto">
                     <div className="text-[10.5px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5">
                       Templates
@@ -403,6 +432,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
                       </button>
                     </div>
                   </div>
+                  )}
                 </div>
               </>
             ) : (
@@ -451,6 +481,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
                   </div>
                 </div>
 
+                {!activeExamSession && (
                 <div className="pt-2 border-t border-sky-100 mt-auto">
                   <h2 className="text-xs font-extrabold text-[#1a84f0] uppercase tracking-wider mb-1.5 flex items-center gap-1">
                     <FolderOpen className="w-3.5 h-3.5" />
@@ -468,6 +499,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
                     </button>
                   </div>
                 </div>
+                )}
               </div>
             )}
           </aside>
@@ -547,6 +579,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
       </main>
 
       <SandboxPcModal open={pcModalId !== null} deviceId={pcModalId} onClose={() => setPcModalId(null)} />
+      <ExamBuilderModal open={examBuilderOpen} onClose={() => setExamBuilderOpen(false)} />
     </div>
   );
 };

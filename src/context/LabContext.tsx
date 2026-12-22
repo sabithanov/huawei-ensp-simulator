@@ -105,7 +105,7 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     initial?.cliSessions ?? createInitialCliSessions
   );
   const [activeSwitch, setActiveSwitch] = useState<SwitchId>(initial?.activeSwitch ?? 'Ae01');
-  const [learningMode, setLearningMode] = useState<LearningMode>(initial?.learningMode ?? 'guided');
+  const [learningMode, setLearningMode] = useState<LearningMode>(initial?.learningMode ?? 'exam');
   const [startMode, setStartMode] = useState<StartMode>(initial?.startMode ?? 'full');
   const [pingRecords, setPingRecords] = useState<PingResultRecord[]>(initial?.pingRecords ?? []);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(initial?.savedAt ?? null);

@@ -47,6 +47,7 @@ export const CablingView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSw
     autoWireAllCables,
     ethernetConnectedCount,
     consoleConnectedSwitch,
+    learningMode,
   } = useLab();
 
   const stageRef = useRef<HTMLDivElement>(null);
@@ -348,7 +349,7 @@ export const CablingView: React.FC<{ onSwitchToSandbox?: () => void }> = ({ onSw
                 Then click the peer port to connect
               </p>
 
-              {!allDone && (
+              {learningMode === 'guided' && !allDone && (
                 <button
                   type="button"
                   onClick={autoWireAllCables}

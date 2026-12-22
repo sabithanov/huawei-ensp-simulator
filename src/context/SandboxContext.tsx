@@ -10,6 +10,8 @@ import {
   exportEnspTopoXml,
   parseEnspTopoXml,
 } from '../engine/enspTopoParser';
+import { decodeExamFromUrlHash } from '../engine/examGrader';
+import type { ActiveStudentExamSession, CustomExamPackage } from '../types/exam';
 import { executeSandboxVrpCommand, getSandboxCliPrompt } from '../engine/sandboxVrp';
 import type {
   DhcpDiscoverResult,
@@ -73,6 +75,14 @@ interface SandboxContextValue {
   exportSandboxJson: () => void;
   exportSandboxEnspTopo: () => void;
   importSandboxFile: (fileName: string, raw: string) => boolean;
+
+  // Custom Exam (Рубежка)
+  pendingExamToStart: CustomExamPackage | null;
+  setPendingExamToStart: (exam: CustomExamPackage | null) => void;
+  activeExamSession: ActiveStudentExamSession | null;
+  startStudentExam: (exam: CustomExamPackage, studentName: string, studentGroup: string) => void;
+  exitStudentExam: () => void;
+  loadInspectionTopology: (devs: SandboxDevice[], lks: SandboxLink[], label: string) => void;
 
   notice: { kind: 'success' | 'error' | 'info' | 'warning'; text: string } | null;
   showNotice: (kind: 'success' | 'error' | 'info' | 'warning', text: string) => void;
@@ -366,6 +376,14 @@ export const SandboxProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
   const [pendingPort, setPendingPort] = useState<SandboxPortRef | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error' | 'info' | 'warning'; text: string } | null>(null);
+
+  const [pendingExamToStart, setPendingExamToStart] = useState<CustomExamPackage | null>(() => {
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#exam=')) {
+      return decodeExamFromUrlHash(window.location.hash);
+    }
+    return null;
+  });
+  const [activeExamSession, setActiveExamSession] = useState<ActiveStudentExamSession | null>(null);
 
   const showNotice = useCallback((kind: 'success' | 'error' | 'info' | 'warning', text: string) => {
     setNotice({ kind, text });
@@ -730,11 +748,16 @@ export const SandboxProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return true;
       }
 
-      // 3. Sandbox JSON file
+      // 3. Custom Exam package (.exam.json) OR Sandbox JSON file
       try {
-        const parsed = JSON.parse(raw) as PersistedSandboxState;
+        const parsed = JSON.parse(raw) as Partial<PersistedSandboxState & CustomExamPackage>;
+        if (parsed && parsed.version === 1 && Array.isArray(parsed.starterDevices) && Array.isArray(parsed.criteria)) {
+          setPendingExamToStart(parsed as CustomExamPackage);
+          showNotice('info', `Loaded exam "${parsed.title}". Enter student name to begin.`);
+          return true;
+        }
         if (!Array.isArray(parsed.devices) || !Array.isArray(parsed.links)) {
-          showNotice('error', 'Unrecognized JSON structure. Expected an exported eNSP Sandbox JSON or .topo file.');
+          showNotice('error', 'Unrecognized JSON structure. Expected an exported eNSP Sandbox JSON, .exam.json, or .topo file.');
           return false;
         }
         setDevices(parsed.devices.map(hydrateDevice));
@@ -745,11 +768,68 @@ export const SandboxProvider: React.FC<{ children: React.ReactNode }> = ({ child
         showNotice('success', `Imported topology (${parsed.devices.length} devices, ${parsed.links.length} links).`);
         return true;
       } catch {
-        showNotice('error', 'Unsupported file format. Import Huawei eNSP .topo (XML), .cfg, or Sandbox .json.');
+        showNotice('error', 'Unsupported file format. Import Huawei eNSP .topo (XML), .cfg, .exam.json, or Sandbox .json.');
         return false;
       }
     },
     [consoleTargetDevice, devices, links, showNotice]
+  );
+
+  const startStudentExam = useCallback(
+    (exam: CustomExamPackage, studentName: string, studentGroup: string) => {
+      const clonedDevs = exam.starterDevices.map((d) => hydrateDevice(JSON.parse(JSON.stringify(d)) as SandboxDevice));
+      const clonedLinks = JSON.parse(JSON.stringify(exam.starterLinks)) as SandboxLink[];
+      setDevices(clonedDevs);
+      setLinks(clonedLinks);
+      setPendingPort(null);
+      setSelectedDeviceId(null);
+      setPendingExamToStart(null);
+      setActiveExamSession({
+        exam,
+        studentName: studentName.trim() || 'Student',
+        studentGroup: studentGroup.trim() || '—',
+        startedAt: Date.now(),
+        submitted: false,
+      });
+      setConsoleLines([
+        {
+          id: `exam-start-${Date.now()}`,
+          type: 'system',
+          text: `=== РУБЕЖНЫЙ КОНТРОЛЬ: ${exam.title} ===`,
+        },
+        {
+          id: `exam-start-2-${Date.now()}`,
+          type: 'system',
+          text: `Студент: ${studentName.trim() || 'Student'} (${studentGroup.trim() || '—'}) · Режим: БЕЗ ПОДСКАЗОК`,
+        },
+      ]);
+      // Clear URL hash so refreshing doesn't lose progress prompt unexpectedly
+      if (typeof window !== 'undefined' && window.location.hash.startsWith('#exam=')) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      showNotice('info', `Рубежка "${exam.title}" запущена. Удачи!`);
+    },
+    [showNotice]
+  );
+
+  const exitStudentExam = useCallback(() => {
+    setActiveExamSession(null);
+    showNotice('info', 'Вы вышли из режима рубежного контроля.');
+  }, [showNotice]);
+
+  const loadInspectionTopology = useCallback(
+    (devs: SandboxDevice[], lks: SandboxLink[], label: string) => {
+      setDevices(devs.map((d) => hydrateDevice(JSON.parse(JSON.stringify(d)) as SandboxDevice)));
+      setLinks(JSON.parse(JSON.stringify(lks)) as SandboxLink[]);
+      setActiveExamSession(null);
+      setPendingPort(null);
+      setSelectedDeviceId(null);
+      setConsoleLines([
+        { id: `insp-${Date.now()}`, type: 'system', text: `--- Загружена работа на проверку: ${label} ---` },
+      ]);
+      showNotice('success', `Топология "${label}" открыта на холсте для инспекции.`);
+    },
+    [showNotice]
   );
 
   return (
@@ -791,6 +871,12 @@ export const SandboxProvider: React.FC<{ children: React.ReactNode }> = ({ child
         exportSandboxJson,
         exportSandboxEnspTopo,
         importSandboxFile,
+        pendingExamToStart,
+        setPendingExamToStart,
+        activeExamSession,
+        startStudentExam,
+        exitStudentExam,
+        loadInspectionTopology,
         notice,
         showNotice,
       }}
