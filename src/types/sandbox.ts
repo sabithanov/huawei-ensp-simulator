@@ -105,6 +105,7 @@ export interface OspfAreaConfig {
 export interface OspfProcessConfig {
   processId: number;
   routerId?: string;
+  defaultRouteAdvertise?: boolean;
   areas: Record<string, OspfAreaConfig>;
 }
 
@@ -208,6 +209,10 @@ export interface SandboxDevice {
   lldpEnabled: boolean;
   infoCenterEnabled: boolean;
   aaaUsers: Record<string, { password: string; privilege: number; services: string[] }>;
+  sshEnabled?: boolean;
+  telnetEnabled?: boolean;
+  rsaKeyCreated?: boolean;
+  vtyAuthMode?: string;
   pcConfig?: SandboxPcConfig;
   cliContext: SandboxCliContext;
   cliHistory: string[];

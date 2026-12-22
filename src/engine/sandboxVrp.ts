@@ -634,16 +634,40 @@ export function executeSandboxVrpCommand(
     return { nextDevice: dev, outputLines: [] };
   }
 
-  // Global: display (accepts `di` / `dis` / `display`)
+  // Global: display (accepts `di` / `dis` / `display`, supports `| include`, `| begin`, `section`)
   if (matchPrefix(cmd, 'display', 2)) {
+    const pipeIdx = tokens.indexOf('|');
+    const cleanTokens = pipeIdx !== -1 ? tokens.slice(0, pipeIdx) : tokens;
     const updatedList = allDevices.map((d) => (d.id === dev.id ? dev : d));
     const evalRes = evaluateSandboxTopology(updatedList, links);
-    return { nextDevice: dev, outputLines: handleDisplay(dev, tokens.slice(1), updatedList, links, evalRes) };
+    let out = handleDisplay(dev, cleanTokens.slice(1), updatedList, links, evalRes);
+    if (pipeIdx !== -1 && tokens[pipeIdx + 1] && tokens[pipeIdx + 2]) {
+      const mode = tokens[pipeIdx + 1].toLowerCase();
+      const kw = tokens.slice(pipeIdx + 2).join(' ').toLowerCase();
+      out = out.map((o) => {
+        const lines = o.text.split('\n');
+        if (matchPrefix(mode, 'include', 2)) {
+          return { ...o, text: lines.filter((l) => l.toLowerCase().includes(kw)).join('\n') || '(no matching lines)' };
+        }
+        if (matchPrefix(mode, 'begin', 2)) {
+          const idx = lines.findIndex((l) => l.toLowerCase().includes(kw));
+          return { ...o, text: idx >= 0 ? lines.slice(idx).join('\n') : '(pattern not found)' };
+        }
+        return o;
+      });
+    }
+    return { nextDevice: dev, outputLines: out };
   }
 
-  // Global: ping
+  // Global: ping (also accepts domain google.com / lab.local)
   if (matchPrefix(cmd, 'ping', 4)) {
-    const ip = tokens[1];
+    const rawTarget = tokens[1];
+    const ip =
+      rawTarget?.toLowerCase() === 'google.com'
+        ? '8.8.8.8'
+        : rawTarget?.toLowerCase() === 'lab.local'
+          ? '172.16.128.80'
+          : rawTarget;
     if (!ip || !parseIpv4(ip)) {
       return { nextDevice: dev, outputLines: [{ type: 'error', text: 'Error: Invalid IPv4 address. Usage: ping <ip-address>' }] };
     }
@@ -666,10 +690,15 @@ export function executeSandboxVrpCommand(
 
   // USER VIEW
   if (dev.cliContext.view === 'user') {
-    // Fixed! `sy` (minLen = 2) now enters system-view just like real Huawei VRP!
     if (matchPrefix(cmd, 'system-view', 2)) {
       dev.cliContext = { view: 'system' };
       return { nextDevice: dev, outputLines: [{ type: 'info', text: 'Enter system view, return user view with Ctrl+Z.' }] };
+    }
+    if (matchPrefix(cmd, 'undo', 2) && tokens[1] && matchPrefix(tokens[1], 'terminal', 2)) {
+      return { nextDevice: dev, outputLines: [{ type: 'info', text: 'Info: Current terminal monitor is off.' }] };
+    }
+    if (matchPrefix(cmd, 'terminal', 3)) {
+      return { nextDevice: dev, outputLines: [{ type: 'info', text: 'Info: Current terminal monitor is on.' }] };
     }
     if (matchPrefix(cmd, 'save', 2)) {
       return {
@@ -680,12 +709,35 @@ export function executeSandboxVrpCommand(
         ],
       };
     }
+    if (cmd === 'dir') {
+      return {
+        nextDevice: dev,
+        outputLines: [{ type: 'output', text: 'Directory of flash:/\n  Idx  Attr     Size(Byte)  FileName\n    0  -rw-           1024  vrpcfg.zip\n    1  -rw-            256  file1.txt' }],
+      };
+    }
+    if ((cmd === 'ftp' || cmd === 'tftp' || cmd === 'stelnet' || cmd === 'telnet') && tokens[1]) {
+      const updatedList = allDevices.map((d) => (d.id === dev.id ? dev : d));
+      const evalRes = evaluateSandboxTopology(updatedList, links);
+      const pingRes = simulateSandboxPing(dev.id, tokens[1], updatedList, links, evalRes);
+      if (!pingRes.success) {
+        return { nextDevice: dev, outputLines: [{ type: 'error', text: `Error: Failed to connect to ${tokens[1]} (${pingRes.reason}).` }] };
+      }
+      if (cmd === 'tftp') {
+        const op = tokens[2] || 'get';
+        const file = tokens[3] || 'f1.conf';
+        return { nextDevice: dev, outputLines: [{ type: 'success', text: `TFTP: ${op === 'put' ? 'Uploading' : 'Downloading'} "${file}" (${tokens[1]}) successfully.` }] };
+      }
+      if (cmd === 'ftp') {
+        return { nextDevice: dev, outputLines: [{ type: 'success', text: `220 FTP server (${tokens[1]}) ready. Transfer test OK.` }] };
+      }
+      return { nextDevice: dev, outputLines: [{ type: 'success', text: `${cmd.toUpperCase()} session to ${tokens[1]} established successfully (path: ${pingRes.hops.join(' → ')}).` }] };
+    }
     if (matchPrefix(cmd, 'reboot', 3)) {
       return { nextDevice: dev, outputLines: [{ type: 'info', text: `Info: ${dev.name} rebooted cleanly. All saved configurations loaded.` }] };
     }
     return {
       nextDevice: dev,
-      outputLines: [{ type: 'error', text: `Error: Unrecognized command "${trimmed}" in user view. Enter "sy" or "system-view" first.` }],
+      outputLines: [{ type: 'error', text: `Error: Unrecognized command "${trimmed}" in user view.` }],
     };
   }
 
@@ -718,11 +770,21 @@ export function executeSandboxVrpCommand(
       return handlePortGroupView(dev, tokens);
     case 'aaa':
       return handleAaaView(dev, tokens);
-    case 'user-interface':
+    case 'user-interface': {
+      if (matchPrefix(cmd, 'authentication-mode', 4) && tokens[1]) {
+        dev.vtyAuthMode = tokens[1];
+      }
       return {
         nextDevice: dev,
         outputLines: [{ type: 'success', text: `Info: User-interface command "${trimmed}" applied.` }],
       };
+    }
+    case 'vlan': {
+      if (matchPrefix(cmd, 'description', 4)) {
+        return { nextDevice: dev, outputLines: [] };
+      }
+      break;
+    }
     default:
       break;
   }
@@ -834,6 +896,36 @@ export function executeSandboxVrpCommand(
       dev.natStatics.push({ globalIp: tokens[gIdx + 1], insideIp: tokens[iIdx + 1] });
       return { nextDevice: dev, outputLines: [{ type: 'success', text: `Info: Static NAT ${tokens[gIdx + 1]} ↔ ${tokens[iIdx + 1]} configured.` }] };
     }
+  }
+
+  // Remote Access (SSH / Telnet / RSA)
+  if (matchPrefix(cmd, 'stelnet', 4) && tokens[1] && matchPrefix(tokens[1], 'server', 3)) {
+    dev.sshEnabled = true;
+    return { nextDevice: dev, outputLines: [{ type: 'success', text: 'Info: Succeeded in starting the Stelnet server.' }] };
+  }
+  if (matchPrefix(cmd, 'telnet', 3) && tokens[1] && matchPrefix(tokens[1], 'server', 3)) {
+    dev.telnetEnabled = true;
+    return { nextDevice: dev, outputLines: [{ type: 'success', text: 'Info: Succeeded in starting the Telnet server.' }] };
+  }
+  if (matchPrefix(cmd, 'rsa', 3)) {
+    dev.rsaKeyCreated = true;
+    return { nextDevice: dev, outputLines: [{ type: 'success', text: 'Info: Succeeded in creating RSA local key pair (2048 bits).' }] };
+  }
+  if (matchPrefix(cmd, 'ssh', 3)) {
+    return { nextDevice: dev, outputLines: [{ type: 'success', text: `Info: SSH parameter "${trimmed}" configured.` }] };
+  }
+  if ((cmd === 'stelnet' || cmd === 'telnet') && tokens[1]) {
+    const updatedList = allDevices.map((d) => (d.id === dev.id ? dev : d));
+    const evalRes = evaluateSandboxTopology(updatedList, links);
+    const pingRes = simulateSandboxPing(dev.id, tokens[1], updatedList, links, evalRes);
+    return {
+      nextDevice: dev,
+      outputLines: [
+        pingRes.success
+          ? { type: 'success', text: `${cmd.toUpperCase()} connection to ${tokens[1]} succeeded (${pingRes.hops.join(' → ')}).` }
+          : { type: 'error', text: `Error: Cannot reach ${tokens[1]} (${pingRes.reason}).` },
+      ],
+    };
   }
 
   // info-center / lldp / aaa / user-interface
@@ -1017,14 +1109,17 @@ function handleInterfaceJump(dev: SandboxDevice, args: string[]): SandboxCliExec
     return { nextDevice: dev, outputLines: [] };
   }
 
-  // Standard physical GigabitEthernet 0/0/x
-  const geMatch = joined.match(/^(?:gigabitethernet|gi|g)\s*(0\/0\/\d+)$/i);
+  // Standard physical GigabitEthernet 0/0/x OR Ethernet 0/0/x (S3700 Access switches use Ethernet0/0/x!)
+  const geMatch = joined.match(/^(?:gigabitethernet|ethernet|gi|eth|g|e)\s*(0\/0\/\d+)$/i);
   if (geMatch) {
-    const shortName = `G${geMatch[1]}`;
-    const iface = dev.interfaces[shortName];
+    const num = Number(geMatch[1].split('/')[2]);
+    const isEthernetExplicit = /^(?:ethernet|e\s*0)/i.test(joined);
+    const candidates = isEthernetExplicit
+      ? [`E0/0/${num}`, `G0/0/${num}`]
+      : [`G0/0/${num}`, `E0/0/${num}`];
+    const iface = candidates.map((k) => dev.interfaces[k]).find(Boolean);
     if (!iface) {
-      const maxRange = dev.kind === 'router' ? `0/0/0 to 0/0/${dev.portCount - 1}` : `0/0/1 to 0/0/${dev.portCount}`;
-      return { nextDevice: dev, outputLines: [{ type: 'error', text: `Error: Port out of range (valid on ${dev.name}: ${maxRange}).` }] };
+      return { nextDevice: dev, outputLines: [{ type: 'error', text: `Error: Interface "${joined}" does not exist on ${dev.name}.` }] };
     }
     dev.cliContext = { view: 'interface', ifName: iface.name };
     return { nextDevice: dev, outputLines: [] };
@@ -1102,7 +1197,11 @@ function handleOspfView(dev: SandboxDevice, tokens: string[]): SandboxCliExecRes
     dev.cliContext = { view: 'ospf-area', processId: ctx.processId, areaId };
     return { nextDevice: dev, outputLines: [] };
   }
-  return { nextDevice: dev, outputLines: [{ type: 'error', text: `Error: Unrecognized command in ospf-${ctx.processId}. Use "area 0".` }] };
+  if (matchPrefix(cmd, 'default-route-advertise', 7)) {
+    proc.defaultRouteAdvertise = true;
+    return { nextDevice: dev, outputLines: [{ type: 'success', text: 'Info: OSPF default-route-advertise enabled.' }] };
+  }
+  return { nextDevice: dev, outputLines: [{ type: 'error', text: `Error: Unrecognized command in ospf-${ctx.processId}.` }] };
 }
 
 function handleOspfAreaView(dev: SandboxDevice, tokens: string[]): SandboxCliExecResult {
@@ -1911,6 +2010,41 @@ function handleDisplay(
       }
     }
     return [{ type: 'output', text: lines.join('\n') }];
+  }
+
+  if (matchPrefix(sub, 'port', 2) && args[1] && matchPrefix(args[1], 'vlan', 2)) {
+    const lines = ['Port                        Link Type    PVID  Trunk VLAN List'];
+    for (const iface of Object.values(dev.interfaces)) {
+      if (iface.ethTrunkId !== null) continue;
+      if (iface.linkType !== 'hybrid' || iface.defaultVlan !== 1) {
+        const list = iface.linkType === 'trunk' ? iface.trunkAllowedVlans.join(' ') : '-';
+        lines.push(`${iface.name.padEnd(28)}${iface.linkType.padEnd(13)}${String(iface.defaultVlan).padEnd(6)}${list}`);
+      }
+    }
+    for (const t of Object.values(dev.ethTrunks || {})) {
+      lines.push(`${`Eth-Trunk${t.id}`.padEnd(28)}${t.linkType.padEnd(13)}${String(t.defaultVlan).padEnd(6)}${t.trunkAllowedVlans.join(' ')}`);
+    }
+    return [{ type: 'output', text: lines.join('\n') }];
+  }
+
+  if (matchPrefix(sub, 'dhcp', 3)) {
+    const leases = dev.dhcpLeases || [];
+    return [{
+      type: 'output',
+      text: [
+        'DHCP Server Statistics:',
+        `  DHCP Service : ${dev.dhcpEnabled ? 'Enabled' : 'Disabled'}`,
+        `  Active Pools : ${Object.keys(dev.dhcpPools || {}).length}`,
+        `  Active Leases: ${leases.length}`,
+      ].join('\n'),
+    }];
+  }
+
+  if (matchPrefix(sub, 'ssh', 3) || matchPrefix(sub, 'telnet', 3) || matchPrefix(sub, 'rsa', 3)) {
+    return [{
+      type: 'output',
+      text: `SSH (Stelnet) server: ${dev.sshEnabled ? 'Enable' : 'Disable'} | Telnet server: ${dev.telnetEnabled ? 'Enable' : 'Disable'} | RSA Key: ${dev.rsaKeyCreated ? 'Generated (2048b)' : 'None'}`,
+    }];
   }
 
   if (isSwitchKind(dev.kind) && matchPrefix(sub, 'vlan', 2)) {

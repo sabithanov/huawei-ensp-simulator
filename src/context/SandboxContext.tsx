@@ -11,6 +11,7 @@ import {
   parseEnspTopoXml,
 } from '../engine/enspTopoParser';
 import { decodeExamFromUrlHash } from '../engine/examGrader';
+import { createFinalLabTopology } from '../data/finalLabSpec';
 import type { ActiveStudentExamSession, CustomExamPackage } from '../types/exam';
 import { executeSandboxVrpCommand, getSandboxCliPrompt } from '../engine/sandboxVrp';
 import type {
@@ -70,7 +71,7 @@ interface SandboxContextValue {
   clearConsoleScreen: () => void;
   runDevicePing: (sourceDeviceId: string, targetIp: string) => SandboxPingResult;
 
-  loadPreset: (preset: 'empty' | 'mstp-lacp' | 'router-demo') => void;
+  loadPreset: (preset: 'empty' | 'mstp-lacp' | 'router-demo' | 'final-lab') => void;
   saveSandbox: () => void;
   exportSandboxJson: () => void;
   exportSandboxEnspTopo: () => void;
@@ -240,11 +241,28 @@ export function createSandboxDevice(
   };
 }
 
-function buildPreset(preset: 'empty' | 'mstp-lacp' | 'router-demo'): {
+function buildPreset(preset: 'empty' | 'mstp-lacp' | 'router-demo' | 'final-lab'): {
   devices: SandboxDevice[];
   links: SandboxLink[];
   consoleLines: SandboxTerminalLine[];
 } {
+  if (preset === 'final-lab') {
+    const fl = createFinalLabTopology();
+    const nb = createSandboxDevice('notebook', fl.devices, 80, 140, 'Notebook', 'dev-notebook');
+    const devices = [...fl.devices, nb];
+    const links: SandboxLink[] = [
+      ...fl.links,
+      { id: 'fl-con', from: { deviceId: nb.id, port: 'CONSOLE' }, to: { deviceId: 'D1', port: 'CONSOLE' }, cableType: 'console' },
+    ];
+    return {
+      devices,
+      links,
+      consoleLines: [
+        { id: 'fl-sb-1', type: 'system', text: '--- Loaded Final Laboratory #2 Enterprise Campus Topology (21 nodes, 25 links) ---' },
+        { id: 'fl-sb-2', type: 'info', text: 'Console connected to D1. Move Console cable to any device or create a Рубежка from this topology.' },
+      ],
+    };
+  }
   if (preset === 'empty') {
     const nb = createSandboxDevice('notebook', [], 120, 420, 'Notebook', 'dev-notebook');
     return {
@@ -662,14 +680,23 @@ export const SandboxProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const loadPreset = useCallback(
-    (preset: 'empty' | 'mstp-lacp' | 'router-demo') => {
+    (preset: 'empty' | 'mstp-lacp' | 'router-demo' | 'final-lab') => {
       const built = buildPreset(preset);
       setDevices(built.devices);
       setLinks(built.links);
       setConsoleLines(built.consoleLines);
       setPendingPort(null);
       setSelectedDeviceId(null);
-      showNotice('info', preset === 'empty' ? 'Cleared canvas to empty topology.' : preset === 'router-demo' ? 'Loaded Router AR1 + 2 Switches template.' : 'Loaded 4-Switch MSTP + LACP free topology.');
+      showNotice(
+        'info',
+        preset === 'empty'
+          ? 'Cleared canvas to empty topology.'
+          : preset === 'final-lab'
+            ? 'Loaded Final Laboratory #2 Enterprise Campus topology.'
+            : preset === 'router-demo'
+              ? 'Loaded Router AR1 + 2 Switches template.'
+              : 'Loaded 4-Switch MSTP + LACP free topology.'
+      );
     },
     [showNotice]
   );

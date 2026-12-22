@@ -444,6 +444,9 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
                       <button type="button" onClick={() => loadPreset('mstp-lacp')} className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-left font-semibold text-slate-700 cursor-pointer">
                         Dual-Core MSTP + LACP
                       </button>
+                      <button type="button" onClick={() => loadPreset('final-lab')} className="w-full px-2.5 py-1.5 rounded border border-sky-400 bg-sky-50 hover:bg-sky-100 text-left font-bold text-sky-900 cursor-pointer">
+                        Final Lab #2 (Enterprise)
+                      </button>
                     </div>
                   </div>
                   )}
@@ -510,6 +513,9 @@ export const SandboxView: React.FC<SandboxViewProps> = ({ onSwitchToLab }) => {
                     </button>
                     <button type="button" onClick={() => loadPreset('mstp-lacp')} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-sky-400 hover:bg-sky-50 text-left font-semibold text-slate-700 cursor-pointer">
                       4-Switch MSTP + LACP
+                    </button>
+                    <button type="button" onClick={() => loadPreset('final-lab')} className="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50/70 hover:border-sky-500 hover:bg-sky-100 text-left font-bold text-sky-800 cursor-pointer">
+                      Final Lab #2 (Enterprise)
                     </button>
                   </div>
                 </div>

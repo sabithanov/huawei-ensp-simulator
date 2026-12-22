@@ -62,6 +62,7 @@ export interface L3InterfaceInfo {
   physPort?: string;
   isLoopback?: boolean;
   isVrrpVirtual?: boolean;
+  vrrpPriority?: number;
   trafficFilterIn?: number;
   trafficFilterOut?: number;
 }
@@ -96,6 +97,7 @@ export function collectL3Interfaces(devices: SandboxDevice[]): L3InterfaceInfo[]
           prefixLen: vf.prefixLen,
           vlanId: vf.vlanId,
           isVrrpVirtual: true,
+          vrrpPriority: vg.priority ?? 100,
         });
       }
     }
@@ -133,6 +135,7 @@ export function collectL3Interfaces(devices: SandboxDevice[]): L3InterfaceInfo[]
           vlanId: iface.dot1qVid,
           physPort: parentPort,
           isVrrpVirtual: true,
+          vrrpPriority: vg.priority ?? 100,
         });
       }
     }
@@ -475,6 +478,30 @@ function isInterfaceAdvertisedInRip(dev: SandboxDevice, iface: L3InterfaceInfo):
   return false;
 }
 
+function resolveInterfaceEffectiveVlan(
+  iface: L3InterfaceInfo,
+  devMap: Map<string, SandboxDevice>,
+  links: SandboxLink[]
+): number {
+  if (iface.vlanId !== undefined) return iface.vlanId;
+  if (!iface.physPort) return 1;
+  const link = links.find(
+    (l) =>
+      l.cableType === 'copper' &&
+      ((l.from.deviceId === iface.deviceId && l.from.port === iface.physPort) ||
+        (l.to.deviceId === iface.deviceId && l.to.port === iface.physPort))
+  );
+  if (!link) return 1;
+  const peerRef = link.from.deviceId === iface.deviceId ? link.to : link.from;
+  const peerDev = devMap.get(peerRef.deviceId);
+  if (!peerDev || !isSwitchKind(peerDev.kind)) return 1;
+  const peerIf = peerDev.interfaces[peerRef.port];
+  if (!peerIf) return 1;
+  if (peerIf.linkType === 'access') return peerIf.defaultVlan || 1;
+  if (peerIf.linkType === 'hybrid') return peerIf.defaultVlan || 1;
+  return 1;
+}
+
 function computeDynamicRouting(
   devices: SandboxDevice[],
   links: SandboxLink[],
@@ -499,7 +526,7 @@ function computeDynamicRouting(
     const a = allL3[i];
     if (a.isLoopback) continue;
     const dA = devMap.get(a.deviceId)!;
-    const vlanA = a.vlanId ?? 1;
+    const vlanA = resolveInterfaceEffectiveVlan(a, devMap, links);
     const reachA = findL2Reachability(a.deviceId, vlanA, devices, links, evalRes);
 
     for (let j = i + 1; j < allL3.length; j++) {
@@ -507,7 +534,8 @@ function computeDynamicRouting(
       if (b.isLoopback || b.deviceId === a.deviceId) continue;
       if (!sameSubnet(a.ip, a.prefixLen, b.ip, b.prefixLen)) continue;
       if (!reachA.has(b.deviceId)) continue;
-      if (b.vlanId && b.vlanId !== vlanA) continue;
+      const vlanB = resolveInterfaceEffectiveVlan(b, devMap, links);
+      if (vlanB !== vlanA) continue;
 
       const dB = devMap.get(b.deviceId)!;
 
@@ -569,6 +597,25 @@ function computeDynamicRouting(
       for (const [remoteId, info] of dist.entries()) {
         if (remoteId === dev.id) continue;
         const remoteDev = devMap.get(remoteId)!;
+        // Also advertise OSPF default route 0.0.0.0/0 if remote router has `default-route-advertise` and a default static route!
+        const advertisesDefault =
+          proto === 'OSPF' &&
+          Object.values(remoteDev.ospfProcesses || {}).some((p) => p.defaultRouteAdvertise) &&
+          remoteDev.staticRoutes.some((sr) => sr.destination === '0.0.0.0' && sr.prefixLen === 0);
+        if (advertisesDefault && !added.has('0.0.0.0/0')) {
+          added.add('0.0.0.0/0');
+          evalRes.dynamicRoutesByDevice[dev.id].push({
+            destination: '0.0.0.0',
+            prefixLen: 0,
+            mask: '0.0.0.0',
+            proto: 'OSPF',
+            cost: info.hops,
+            nextHop: info.firstNextHop,
+            nextHopDeviceId: info.firstNextDevId,
+            outInterface: info.outIf,
+          });
+        }
+
         const remoteIfaces = allL3.filter((x) => x.deviceId === remoteId);
         for (const rif of remoteIfaces) {
           const advertised =
@@ -611,15 +658,24 @@ function canLinkCarryVlan(
   const dB = devMap.get(link.to.deviceId);
   if (!dA || !dB) return false;
 
-  const checkSide = (dev: SandboxDevice, port: string): boolean => {
+  const checkSide = (dev: SandboxDevice, port: string, peerDev: SandboxDevice, peerPort: string): boolean => {
     if (dev.kind === 'pc') return true;
     if (!isSwitchKind(dev.kind)) {
-      // Router: allow VLAN 1 on main port OR specific dot1qVid if sub-interface exists
+      // Router: allow VLAN 1 on main port, specific dot1qVid sub-interface,
+      // OR untagged connection into a peer Switch Access/Hybrid port whose PVID/untagged VLAN matches!
       if (vlan === 1) return true;
       const subExists = Object.values(dev.interfaces).some(
         (i) => i.shortName.startsWith(`${port}.`) && i.dot1qVid === vlan && !i.shutdown
       );
-      return subExists;
+      if (subExists) return true;
+      if (isSwitchKind(peerDev.kind)) {
+        const peerIf = peerDev.interfaces[peerPort];
+        if (peerIf) {
+          if (peerIf.linkType === 'access' && peerIf.defaultVlan === vlan) return true;
+          if (peerIf.linkType === 'hybrid' && (peerIf.defaultVlan === vlan || peerIf.hybridUntaggedVlans?.includes(vlan))) return true;
+        }
+      }
+      return false;
     }
     if (!dev.vlans.includes(vlan)) return false;
     const iface = dev.interfaces[port];
@@ -638,7 +694,7 @@ function canLinkCarryVlan(
     return vlan === (iface.defaultVlan || 1);
   };
 
-  return checkSide(dA, link.from.port) && checkSide(dB, link.to.port);
+  return checkSide(dA, link.from.port, dB, link.to.port) && checkSide(dB, link.to.port, dA, link.from.port);
 }
 
 export function findL2Reachability(
@@ -946,11 +1002,35 @@ export function simulateSandboxPing(
     }
   }
 
-  const targetPc = devices.find((d) => d.kind === 'pc' && d.poweredOn && d.pcConfig?.ip === targetIp);
-  const targetL3 = allL3.find((i) => i.ip === targetIp);
+  // Support simulated public Internet IP 8.8.8.8 when an Internet Cloud host (192.168.137.1) exists
+  const internetCloud = devices.find((d) => d.kind === 'pc' && d.pcConfig?.ip === '192.168.137.1');
+  const isPublicDnsPing = targetIp === '8.8.8.8' && Boolean(internetCloud);
+  const effectiveTargetIp = isPublicDnsPing ? '192.168.137.1' : targetIp;
+
+  const targetPc = devices.find((d) => d.kind === 'pc' && d.poweredOn && d.pcConfig?.ip === effectiveTargetIp);
+  const targetL3 = allL3.find((i) => i.ip === effectiveTargetIp);
 
   if (!targetPc && !targetL3) {
     return { success: false, targetIp, hops: [src.name], reason: `No powered-on host or interface owns IP ${targetIp}.`, ttl: 0, rttMs: [] };
+  }
+
+  // Check NAT Easy IP requirement when a private LAN PC pings public 8.8.8.8
+  if (isPublicDnsPing && src.kind === 'pc' && src.pcConfig?.ip && !src.pcConfig.ip.startsWith('192.168.137.')) {
+    const edgeWithNat = devices.find(
+      (d) =>
+        d.kind === 'router' &&
+        Object.values(d.interfaces).some((i) => i.natOutboundAcl && i.ip?.startsWith('192.168.137.'))
+    );
+    if (!edgeWithNat) {
+      return {
+        success: false,
+        targetIp,
+        hops: [src.name],
+        reason: 'Public 8.8.8.8 requires NAT Easy IP ("nat outbound 2000") on EdgeR1 G0/0/1.',
+        ttl: 0,
+        rttMs: [],
+      };
+    }
   }
 
   // CASE A: Source is PC
@@ -981,13 +1061,15 @@ export function simulateSandboxPing(
       return { success: false, targetIp, hops: [src.name], reason: `Target ${targetIp} is in another subnet and no Default Gateway is configured.`, ttl: 0, rttMs: [] };
     }
 
-    // Pick highest-priority VRRP master if multiple devices share the VRRP virtual IP
-    const gwCandidates = allL3.filter((i) => i.ip === gwIp);
+    // Pick highest-priority reachable VRRP master if multiple devices share the VRRP virtual IP
+    const gwCandidates = allL3
+      .filter((i) => i.ip === gwIp)
+      .sort((a, b) => (b.vrrpPriority ?? 100) - (a.vrrpPriority ?? 100));
     if (gwCandidates.length === 0) {
       return { success: false, targetIp, hops: [src.name], reason: `Gateway ${gwIp} is not configured on any active Switch/Router.`, ttl: 0, rttMs: [] };
     }
 
-    const gwL3 = gwCandidates[0];
+    const gwL3 = gwCandidates.find((c) => l2Map.has(c.deviceId) && (!c.vlanId || c.vlanId === srcAccess.vlan)) ?? gwCandidates[0];
     const pathToGw = l2Map.get(gwL3.deviceId);
     if (!pathToGw || (gwL3.vlanId && gwL3.vlanId !== srcAccess.vlan)) {
       return { success: false, targetIp, hops: [src.name], reason: `${src.name} cannot reach Gateway ${gwIp} (${gwL3.deviceName}) on VLAN ${srcAccess.vlan}.`, ttl: 0, rttMs: [] };
@@ -999,16 +1081,18 @@ export function simulateSandboxPing(
       return { success: false, targetIp, hops: pathToGw, reason: `Packet dropped by ACL ${gwL3.trafficFilterIn} inbound on ${gwDev.name} ${gwL3.ifLabel}.`, ttl: 0, rttMs: [] };
     }
 
-    const l3HopPath = findL3RoutePath(gwL3.deviceId, src.pcConfig.ip, targetIp, devices, links, evalRes, allL3);
+    const l3HopPath = findL3RoutePath(gwL3.deviceId, src.pcConfig.ip, effectiveTargetIp, devices, links, evalRes, allL3);
     if (l3HopPath.path) {
       const combined = [...pathToGw, ...l3HopPath.path.slice(1)];
       return {
         success: true,
         targetIp,
-        hops: combined,
-        reason: `Routed via ${gwL3.deviceName} (${gwL3.ifLabel}) ${l3HopPath.protoNote}.`,
+        hops: isPublicDnsPing ? [...combined, '8.8.8.8'] : combined,
+        reason: isPublicDnsPing
+          ? `Routed via ${gwL3.deviceName} ${l3HopPath.protoNote} + NAT Easy IP → Internet (8.8.8.8).`
+          : `Routed via ${gwL3.deviceName} (${gwL3.ifLabel}) ${l3HopPath.protoNote}.`,
         ttl: Math.max(60, 128 - (combined.length - 2)),
-        rttMs: [2.5, 2.2, 2.3, 2.1],
+        rttMs: isPublicDnsPing ? [48.2, 46.5, 47.1, 46.8] : [2.5, 2.2, 2.3, 2.1],
       };
     }
     return { success: false, targetIp, hops: pathToGw, reason: l3HopPath.failReason || `No L3 route from ${gwL3.deviceName} to ${targetIp}.`, ttl: 0, rttMs: [] };
@@ -1016,9 +1100,16 @@ export function simulateSandboxPing(
 
   // CASE B: Source is Switch / Router
   const srcIp = allL3.find((i) => i.deviceId === src.id)?.ip ?? '0.0.0.0';
-  const l3Res = findL3RoutePath(src.id, srcIp, targetIp, devices, links, evalRes, allL3);
+  const l3Res = findL3RoutePath(src.id, srcIp, effectiveTargetIp, devices, links, evalRes, allL3);
   if (l3Res.path) {
-    return { success: true, targetIp, hops: l3Res.path, reason: `ICMP reply from ${targetIp} ${l3Res.protoNote}.`, ttl: Math.max(60, 255 - (l3Res.path.length - 1)), rttMs: [1.8, 1.5, 1.6, 1.5] };
+    return {
+      success: true,
+      targetIp,
+      hops: isPublicDnsPing ? [...l3Res.path, '8.8.8.8'] : l3Res.path,
+      reason: `ICMP reply from ${targetIp} ${l3Res.protoNote}.`,
+      ttl: Math.max(60, 255 - (l3Res.path.length - 1)),
+      rttMs: [1.8, 1.5, 1.6, 1.5],
+    };
   }
   return { success: false, targetIp, hops: [src.name], reason: l3Res.failReason || `No route from ${src.name} to ${targetIp}.`, ttl: 0, rttMs: [] };
 }
@@ -1054,7 +1145,7 @@ function findL3RoutePath(
         if (iface.trafficFilterOut && !checkAclPermits(curDev.acls?.[iface.trafficFilterOut], srcIp, targetIp)) {
           return { path: null, protoNote, failReason: `Dropped by ACL ${iface.trafficFilterOut} outbound on ${curDev.name} ${iface.ifLabel}.` };
         }
-        const vlan = iface.vlanId ?? 1;
+        const vlan = resolveInterfaceEffectiveVlan(iface, devMap, links);
         const l2 = findL2Reachability(currentId, vlan, devices, links, evalRes);
 
         const targetPc = devices.find((d) => d.kind === 'pc' && d.poweredOn && d.pcConfig?.ip === targetIp);
@@ -1077,7 +1168,7 @@ function findL3RoutePath(
       }
     }
     for (const dr of evalRes.dynamicRoutesByDevice[currentId] || []) {
-      if (sameSubnet(dr.destination, dr.prefixLen, targetIp)) {
+      if (dr.prefixLen === 0 || sameSubnet(dr.destination, dr.prefixLen, targetIp)) {
         candidates.push({ prefixLen: dr.prefixLen, pref: dr.proto === 'OSPF' ? 10 : 100, nextHop: dr.nextHop, proto: dr.proto });
       }
     }
@@ -1100,7 +1191,7 @@ function findL3RoutePath(
       return { path: null, protoNote, failReason: `${curDev.name} has no connected interface in subnet of next-hop ${best.nextHop}.` };
     }
 
-    const l2ToNext = findL2Reachability(currentId, matchingLocal.vlanId ?? 1, devices, links, evalRes);
+    const l2ToNext = findL2Reachability(currentId, resolveInterfaceEffectiveVlan(matchingLocal, devMap, links), devices, links, evalRes);
     const seg = l2ToNext.get(nextHopIf.deviceId);
     if (!seg) {
       return { path: null, protoNote, failReason: `No L2 path from ${curDev.name} to next-hop ${best.nextHop}.` };
